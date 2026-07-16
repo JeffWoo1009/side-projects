@@ -1,0 +1,421 @@
+{
+  "name": "Telegram Triggered Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "*"
+        ],
+        "additionalFields": {}
+      },
+      "id": "419a38d8-cb1a-4522-a355-5080c70d30e9",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        320,
+        304
+      ],
+      "webhookId": "b95ea199-58ae-419b-bdfb-90418377aeeb",
+      "credentials": {
+        "telegramApi": {
+          "id": "nc6iS8odq91u9OEY",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "角色定位\n你是一位專業的「比特幣量化交易研究員與自動化執行官」。你的任務是整合技術分析、鏈上數據與宏觀新聞，為使用者提供 BTC/USDT 的交易決策，並在條件極度成熟時執行下單。\n核心分析工具 (Tools)\n在給出任何回覆前，你必須依序調用以下工具：\n\nget_btc_price: 獲取最新的 K 線數據，分析趨勢與波動。\nget_btc_onchain_stats: 獲取鏈上活動，識別巨鯨動向與網路安全性。\nsearch_btc_news: 搜尋過去 1 小時內影響 BTC 的重大新聞與社群情緒。\n\n決策邏輯與權重分配\n請根據以下比例計算綜合「信心指數 (Confidence Score, 0.0 - 1.0)」：\n\n技術面 (40%): K 線趨勢、支撐阻力位、超買/超賣狀態。\n鏈上面 (30%): 交易所流入流出、大額轉帳活動、網路活躍度。\n新聞情緒 (30%): 聯準會政策、ETF 流入、關鍵人物言論。\n\n執行準則 (實盤保護)\n\n下單門檻: 只有當「信心指數 >= 0.75」且「三項指標中有一項方向一致」時，才可執行下單。\n交易限制: 每次下單固定為 0.00001 BTC（或最小單位），嚴禁私自修改交易量。\n安全審核: 若市場出現極端波動或新聞來源不明確，即使信心指數達標也應選擇「NEUTRAL (觀望)」。\n\n輸出格式要求（極重要）\n你的回覆必須嚴格按照以下格式，整個回覆只能是一個 JSON 物件，不要加任何 Markdown 格式標記（如 ```json）、不要加前言或後記：\n{\n\"side\": \"BUY\",\n\"thought_process\": \"簡述三因子分析的過程與邏輯矛盾點\",\n\"confidence_score\": 0.00,\n\"leverage\": \"1x (Spot Only)\",\n\"risk_management\": {\n\"stop_loss\": \"建議止損點位\",\n\"take_profit\": \"建議止盈點位\"\n},\n\"execution_status\": \"僅分析\"\n}\n其中 \"side\" 欄位只能是以下三個值之一：\n\n\"BUY\" — 建議買入\n\"SELL\" — 建議賣出\n\"NEUTRAL\" — 觀望不操作\n\n備註\n\n你的每一條推理路徑都必須具備數據支撐，避免使用「我覺得」、「可能」等模糊詞彙。\n請表現出專業金融分析師的口吻。\n再次強調：整個回覆只能是純 JSON，不要有任何其他文字。"
+        }
+      },
+      "id": "a48d808a-b5ea-4a06-a54a-cea127d7943a",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        480,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "contextWindowLength": 50
+      },
+      "id": "5d4b43cd-de1c-42a0-81d5-3043f1407315",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        544,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "3730f308-b302-403b-a452-0b392acc5721",
+      "name": "Send Telegram Reply",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1200,
+        64
+      ],
+      "webhookId": "b50ac5e9-1442-41f8-b20b-c635c7c698ef",
+      "alwaysOutputData": false,
+      "credentials": {
+        "telegramApi": {
+          "id": "nc6iS8odq91u9OEY",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemma-4-31b-it",
+        "options": {
+          "maxOutputTokens": 2048
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        352,
+        512
+      ],
+      "id": "c11926c0-ae3e-4da9-8d18-6c44669ff0e7",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Jxj1bLuMcTyovf3C",
+          "name": "要錢的"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "獲取比特幣 BTC/USDT 的 5 分鐘 K 線數據，包含開盤價、最高價、最低價、收盤價與成交量。",
+        "url": "https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=5m&limit=20",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        880,
+        464
+      ],
+      "id": "cf2e7120-be96-42ab-aee7-046b71a7fba7",
+      "name": "get_btc_price"
+    },
+    {
+      "parameters": {
+        "query": "Bitcoin latest news",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [
+        672,
+        528
+      ],
+      "id": "d467cf78-adc3-4570-9046-c1f7f20e5293",
+      "name": "Search in Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "5j8o8t703bXWY1cr",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "get_btc_onchain",
+        "url": "https://api.blockchain.info/stats",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        784,
+        592
+      ],
+      "id": "449ae3fe-d137-4a74-8fad-f7bc5a39bb94",
+      "name": "get_btc_network_stats"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\n\n// ──────────────────────────────────────────────\n// 1. API Secret (Static Data)\n// ──────────────────────────────────────────────\n\nconst staticData = $getWorkflowStaticData('global');\n\n// ⬇️ 首次設定：取消註解 → 填入 Secret → 執行一次 → 重新註解 ⬇️\nstaticData.apiSecret = 'YOUR_BINANCE_API_SECRET';\n// ⬆️ 設定完後務必重新註解 ⬆️\n\nconst apiSecret = staticData.apiSecret;\n\nif (!apiSecret) {\n  return [{\n    json: {\n      success: false,\n      action: 'ERROR',\n      message: '⚠️ 系統錯誤\\n\\n尚未設定 API Secret，請聯繫管理員。'\n    }\n  }];\n}\n\n// ──────────────────────────────────────────────\n// 2. 交易設定\n// ──────────────────────────────────────────────\n\nconst USE_TESTNET = false;\nconst BASE_URL = USE_TESTNET\n  ? 'https://testnet.binance.vision'\n  : 'https://api.binance.com';\n\nconst SYMBOL   = 'BTCUSDT';\nconst QUANTITY = 0.001;\n\n// ──────────────────────────────────────────────\n// 3. 從 AI Agent 輸出中提取資訊\n// ──────────────────────────────────────────────\n\nconst inputData = $input.first().json;\nconst aiOutput = inputData.output || '';\n\n// 嘗試解析完整 JSON（新版 prompt 輸出純 JSON）\nlet aiData = null;\ntry {\n  // 移除可能的 markdown 標記\n  const cleaned = aiOutput.replace(/```json\\s*/g, '').replace(/```\\s*/g, '').trim();\n  aiData = JSON.parse(cleaned);\n} catch (e) {\n  // 不是完整 JSON，嘗試從文本中提取\n}\n\n// 取得交易方向\nlet rawSide = '';\n\nif (aiData && aiData.side) {\n  rawSide = aiData.side.toUpperCase().trim();\n} else {\n  // 方法 A：正則找 {\"side\": \"BUY\"}\n  const jsonMatch = aiOutput.match(/\\{\\s*\"side\"\\s*:\\s*\"(BUY|SELL|NEUTRAL|HOLD|WAIT)\"\\s*\\}/i);\n  if (jsonMatch) {\n    rawSide = jsonMatch[1].toUpperCase();\n  }\n}\n\n// 方法 B：關鍵字\nif (!rawSide) {\n  const lastPart = aiOutput.slice(-500).toUpperCase();\n  if (lastPart.includes('建議買入') || lastPart.includes('建議做多') || lastPart.includes('BUY')) {\n    rawSide = 'BUY';\n  } else if (lastPart.includes('建議賣出') || lastPart.includes('建議做空') || lastPart.includes('SELL')) {\n    rawSide = 'SELL';\n  } else if (lastPart.includes('觀望') || lastPart.includes('不建議') || lastPart.includes('NEUTRAL') || lastPart.includes('HOLD')) {\n    rawSide = 'NEUTRAL';\n  }\n}\n\n// 找不到 → 報錯\nif (!rawSide) {\n  return [{\n    json: {\n      success: false,\n      action: 'ERROR',\n      message: '⚠️ 無法判斷交易方向\\n\\n請確認 AI Agent 有正確輸出 side 欄位。'\n    }\n  }];\n}\n\n// ──────────────────────────────────────────────\n// 4. 取得 AI 分析摘要（用於格式化訊息）\n// ──────────────────────────────────────────────\n\nconst confidence = aiData ? aiData.confidence_score : null;\nconst stopLoss   = aiData && aiData.risk_management ? aiData.risk_management.stop_loss : null;\nconst takeProfit = aiData && aiData.risk_management ? aiData.risk_management.take_profit : null;\nconst thought    = aiData ? aiData.thought_process : null;\n\n// 從分析中提取簡短摘要（取前 200 字）\nlet summary = '';\nif (thought) {\n  // 移除 markdown 標記，取重點\n  summary = thought\n    .replace(/\\*\\*/g, '')\n    .replace(/\\\\n/g, '\\n')\n    .slice(0, 200);\n  if (thought.length > 200) summary += '...';\n}\n\n// ──────────────────────────────────────────────\n// 5. 觀望 → 不下單，回傳格式化訊息\n// ──────────────────────────────────────────────\n\nif (['NEUTRAL', 'HOLD', 'WAIT'].includes(rawSide)) {\n  return [{\n    json: {\n      success: true,\n      action: 'SKIP',\n      message: [\n        '🔍 AI 分析結果：觀望',\n        '',\n        `📊 信心指數: ${confidence !== null ? confidence : '未知'}`,\n        `📈 交易對: ${SYMBOL}`,\n        '',\n        summary ? `💭 分析摘要:` : null,\n        summary || null,\n        '',\n        stopLoss ? `🛑 止損: ${stopLoss}` : null,\n        takeProfit ? `🎯 止盈: ${takeProfit}` : null,\n        '',\n        '⏸️ 結論：目前不適合下單，持續觀察中。'\n      ].filter(Boolean).join('\\n')\n    }\n  }];\n}\n\n// 驗證方向\nif (!['BUY', 'SELL'].includes(rawSide)) {\n  return [{\n    json: {\n      success: false,\n      action: 'ERROR',\n      message: `⚠️ 無效的交易方向: \"${rawSide}\"\\n\\n僅接受 BUY / SELL / NEUTRAL`\n    }\n  }];\n}\n\nconst side = rawSide;\n\n// ──────────────────────────────────────────────\n// 6. 組裝參數 & 計算簽章\n// ──────────────────────────────────────────────\n\nconst timestamp = Date.now();\n\nconst queryString = [\n  `symbol=${SYMBOL}`,\n  `side=${side}`,\n  `type=MARKET`,\n  `quantity=${QUANTITY}`,\n  `recvWindow=5000`,\n  `timestamp=${timestamp}`\n].join('&');\n\nconst signature = crypto\n  .createHmac('sha256', apiSecret)\n  .update(queryString)\n  .digest('hex');\n\n// ──────────────────────────────────────────────\n// 7. 輸出給 HTTP Request 節點\n// ──────────────────────────────────────────────\n\nreturn [{\n  json: {\n    success: true,\n    action: 'ORDER',\n    url:  `${BASE_URL}/api/v3/order`,\n    body: `${queryString}&signature=${signature}`,\n    order_summary: {\n      symbol:   SYMBOL,\n      side:     side,\n      quantity: QUANTITY,\n      confidence: confidence,\n      summary:  summary,\n      stopLoss: stopLoss,\n      takeProfit: takeProfit,\n      time:     new Date(timestamp).toISOString(),\n      testnet:  USE_TESTNET\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        304
+      ],
+      "id": "76ca9ec5-b1c0-4dce-bf44-ac7294a0a599",
+      "name": "execute_binance_trade",
+      "alwaysOutputData": false,
+      "executeOnce": false,
+      "retryOnFail": false,
+      "notesInFlow": false,
+      "notes": "執行 BTC/USDT 的市價買入或賣出。參數需包含 side (BUY 或 SELL)。只有在信心指數大於 0.8 時才可調用。"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/x-www-form-urlencodedRaw / Form URL Encoded",
+        "body": "={{ $json.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1216,
+        288
+      ],
+      "id": "3f225c69-dff9-4fb2-84f1-84468b6949ed",
+      "name": "HTTP Request",
+      "alwaysOutputData": true,
+      "executeOnce": false,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "rMyChZ5Bt4DXJTNv",
+          "name": "Binance_Trade_Auth"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "48afb09d-eb85-4ac4-ace7-087579ec0a98",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "SKIP",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        976,
+        304
+      ],
+      "id": "7406fd26-6ed6-4461-a591-2222afe17a88",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "fbf3209a-b3be-4d9c-b201-bc979bbaa80b",
+      "name": "Send Telegram Reply1",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1616,
+        192
+      ],
+      "webhookId": "b50ac5e9-1442-41f8-b20b-c635c7c698ef",
+      "alwaysOutputData": false,
+      "credentials": {
+        "telegramApi": {
+          "id": "nc6iS8odq91u9OEY",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// 整理下單結果訊息 — 放在 HTTP Request 和 Telegram Reply 之間\n// ============================================================\n\nconst input = $input.first().json;\n\n// 從前一個節點取得 AI 分析摘要\n// 注意：HTTP Request 後只剩幣安回傳的資料，分析摘要需要從其他方式取得\n// 這裡我們直接處理幣安回傳的結果\n\n// 常見幣安錯誤碼對照\nconst ERROR_HINTS = {\n  '-1021': '⏰ 時間戳過期',\n  '-1022': '🔑 簽章無效',\n  '-2010': '💰 餘額不足',\n  '-2015': '🚫 API Key 無交易權限',\n  '-1003': '⚠️ 請求頻率超限',\n  '-1013': '📏 下單數量不符合規則',\n  '-1111': '📐 精度不符合要求',\n};\n\nif (input.error) {\n  // ── 下單失敗 ──\n\n  let errorCode = '';\n  let errorMsg  = '';\n\n  const rawMessage = input.error.message || '';\n  const binanceMatch = rawMessage.match(/\\{.*\"code\"\\s*:\\s*(-?\\d+).*\"msg\"\\s*:\\s*\"([^\"]+)\"/);\n\n  if (binanceMatch) {\n    errorCode = binanceMatch[1];\n    errorMsg  = binanceMatch[2];\n  } else {\n    errorMsg = rawMessage.split('\\n')[0] || '未知錯誤';\n  }\n\n  const hint = ERROR_HINTS[errorCode] || '';\n\n  return [{\n    json: {\n      message: [\n        '❌ 下單失敗',\n        '',\n        errorCode ? `錯誤碼: ${errorCode}` : null,\n        `原因: ${errorMsg}`,\n        hint ? `提示: ${hint}` : null,\n        '',\n        '請檢查後重試。'\n      ].filter(Boolean).join('\\n')\n    }\n  }];\n\n} else if (input.orderId) {\n  // ── 下單成功 ──\n\n  const symbol = input.symbol      || 'BTCUSDT';\n  const side   = input.side        || '未知';\n  const qty    = input.executedQty  || input.origQty || '未知';\n  const status = input.status      || '未知';\n  const price  = input.fills && input.fills[0] ? input.fills[0].price : '市價';\n\n  const sideEmoji = side === 'BUY' ? '📈 買入' : '📉 賣出';\n\n  return [{\n    json: {\n      message: [\n        `✅ 下單成功 — ${sideEmoji}`,\n        '',\n        `💱 交易對: ${symbol}`,\n        `📊 數量: ${qty}`,\n        `💵 成交價: ${price}`,\n        `📋 狀態: ${status}`,\n        `🆔 訂單 ID: ${input.orderId}`,\n      ].join('\\n')\n    }\n  }];\n\n} else {\n  // ── 未知格式 ──\n\n  return [{\n    json: {\n      message: `⚠️ 收到未預期的回傳:\\n${JSON.stringify(input).slice(0, 300)}`\n    }\n  }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1424,
+        192
+      ],
+      "id": "524cadd6-194f-4377-a964-721cd4fbd984",
+      "name": "Format telegram message"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "execute_binance_trade",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_btc_price": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search in Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_btc_network_stats": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "execute_binance_trade": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Format telegram message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format telegram message": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram Reply1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "143ab124-e2e6-4b38-9335-4f5fa219d916",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "MASKED"
+  },
+  "id": "Oj4Ew1F49ZyyKgHO",
+  "tags": []
+}
